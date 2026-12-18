@@ -3,9 +3,7 @@ import Badge from "../common/Badge";
 import type { Article } from "./latestNews.types";
 
 export const ArticleLink = ({ article }: { article: Article }) => (
-  <div
-    className="group flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-surface-container-lowest transition-all duration-300"
-  >
+  <div className="group flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-surface-container-lowest transition-all duration-300">
     <div className="w-full">
       <h4 className="font-headline font-bold text-primary group-hover:text-secondary transition-colors">
         <a href={article.link} target="_blank" rel="noopener noreferrer">
@@ -14,10 +12,16 @@ export const ArticleLink = ({ article }: { article: Article }) => (
       </h4>
     </div>
     <div className="w-full flex flex-col md:flex-row items-start md:items-center md:gap-6 gap-1">
-      <p className="text-xs text-on-surface-variant mt-1">Data: {article.date}</p>
+      <p className="text-xs text-on-surface-variant mt-1">
+        Data: {article.date}
+      </p>
       <p className="text-xs text-on-surface-variant mt-1">
         {article.sourceLink ? (
-          <a href={article.sourceLink} target="_blank" rel="noopener noreferrer">
+          <a
+            href={article.sourceLink}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {article.source}
           </a>
         ) : (

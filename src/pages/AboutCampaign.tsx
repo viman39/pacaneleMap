@@ -5,7 +5,9 @@ import { HeaderLink } from "../components/PageHeader/HeaderLink";
 export const AboutCampaign = () => {
   return (
     <>
-      <PageHeader actions={<HeaderLink to="/" label="Înapoi la hartă" icon={<FaMap />} />} />
+      <PageHeader
+        actions={<HeaderLink to="/" label="Înapoi la hartă" icon={<FaMap />} />}
+      />
       <section className="px-6 md:px-12 py-4 flex-1 bg-surface-container-low rounded-xl">
         <div className="w-full overflow-hidden relative">
           <p className="py-2">

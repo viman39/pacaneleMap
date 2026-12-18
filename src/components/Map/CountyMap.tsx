@@ -5,16 +5,33 @@ import { CountyPath } from "./CountyPath";
 import { MapWrapper } from "./MapWrapper";
 import { UatPath } from "./UatPath";
 
-export const CountyMap = ({ county, uats }: { county: County; uats: UatDTO[] }) => {
+export const CountyMap = ({
+  county,
+  uats,
+}: {
+  county: County;
+  uats: UatDTO[];
+}) => {
   const { setSelectedUat, setHoveredUat, setHoveredCounty } = useMapContext();
-  useEffect(() => () => {
-    setSelectedUat(undefined);
-    setHoveredUat(undefined);
-    setHoveredCounty(undefined);
-  }, [setSelectedUat, setHoveredUat, setHoveredCounty]);
+  useEffect(
+    () => () => {
+      setSelectedUat(undefined);
+      setHoveredUat(undefined);
+      setHoveredCounty(undefined);
+    },
+    [setSelectedUat, setHoveredUat, setHoveredCounty]
+  );
 
-  return <MapWrapper viewBox={county.viewBox}>
-    <g id="county"><CountyPath county={county} interactive={false} /></g>
-    <g id="uats">{uats.map((uat) => <UatPath key={uat.id} UAT={uat} />)}</g>
-  </MapWrapper>;
+  return (
+    <MapWrapper viewBox={county.viewBox}>
+      <g id="county">
+        <CountyPath county={county} interactive={false} />
+      </g>
+      <g id="uats">
+        {uats.map((uat) => (
+          <UatPath key={uat.id} UAT={uat} />
+        ))}
+      </g>
+    </MapWrapper>
+  );
 };

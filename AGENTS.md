@@ -24,7 +24,7 @@ React 19, TypeScript, Vite, React Router and Redux Toolkit Query. This repositor
 - MapContext holds transient hover and selection. Keep the four views in components/MapHeader/resolveMapHeaderState.ts. On the national map, hover takes priority over selection. On county routes consider only UATs belonging to that county, with the same priority. Keep PageHeader presentational and independent of map queries.
 - Use components/Map for SVG rendering. Use County and UatDTO from src/app/types.ts for map interactions.
 - Keep zero distinct from unknown data. Guard score calculations against zero denominators. Verify the 15,000 boundary and the population filters used for both numerator and denominator with the API. A status count and a weighted score have different meanings.
-- Login.tsx shows an unavailable message until authentication is integrated. The admin route is commented out. Integrate with the Express auth API when requested. UI guards cannot enforce server permissions.
+- Admin login is /admin/login and editing is /admin-panel. Recovery pages are /admin/forgot-password and /admin/reset-password. Session code lives in src/auth. UI guards cannot enforce server permissions.
 
 ## Manual acceptance checks
 
@@ -34,3 +34,5 @@ For map changes, exercise desktop and mobile layouts, direct links, refresh, Bac
 ## Future work
 
 - Add an automated quality baseline with lint, type checks and tests when requested.
+
+- See ../pacanele-be/docs/admin-auth.md for session and password recovery configuration.

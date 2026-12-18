@@ -45,7 +45,7 @@ export const CountyPath: React.FC<CountyPath> = ({
         onClick={() => {
           setHoveredCounty(undefined);
           setSelectedCounty(
-            selectedCounty?.id === county.id ? undefined : county,
+            selectedCounty?.id === county.id ? undefined : county
           );
         }}
       />
