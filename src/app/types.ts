@@ -9,6 +9,7 @@ export type CountyDTO = {
   codeY: number;
   uatsCount: number;
   slotsStatusSum: number;
+  countyScore: number;
   uatsOver15000Count: number;
   uatsStatus4Count: number;
 };
@@ -22,9 +23,9 @@ export type UatDTO = {
   name: string;
   siruta: number;
   svgPath: string;
-  isResidence?: boolean;
-  slotsStatus?: number;
-  population?: number;
-  hallMail?: string;
-  petitionLink?: string;
+  isResidence?: boolean | null;
+  slotsStatus?: number | null;
+  population?: number | null;
+  hallMail?: string | null;
+  petitionLink?: string | null;
 };

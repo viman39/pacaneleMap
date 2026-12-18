@@ -1,110 +1,49 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-
-type LocationState = {
-  from?: {
-    pathname: string;
-  };
-};
+import { useState, type FormEvent } from "react";
+import { Link, Navigate } from "react-router-dom";
+import { useSession } from "../auth/useSession";
+import { AuthError, login, completeNewPassword, type PasswordChallenge } from "../auth/session";
 
 export const Login = () => {
-  const auth = {
-    loading: false,
-    user: undefined,
-    signIn: (a: any, b: any) => {
-      console.log(a, b);
-      return new Promise((res, req) => res(false));
-    },
-    error: undefined,
-  };
-  const navigate = useNavigate();
-  const location = useLocation();
+  const session = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  useEffect(() => {
-    if (!auth.loading && auth.user) {
-      navigate("/admin-panel", { replace: true });
-    }
-  }, [auth.loading, auth.user, navigate]);
-
-  const from =
-    (location.state as LocationState)?.from?.pathname || "/admin-panel";
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const [confirmation, setConfirmation] = useState("");
+  const [challenge, setChallenge] = useState<PasswordChallenge>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (session.status === "authenticated") return <Navigate to="/admin-panel" replace />;
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    const success = await auth.signIn(email.trim(), password);
-    if (success) {
-      navigate(from, { replace: true });
-    }
-  };
-
-  return (
-    <section className="min-h-[calc(100vh-120px)] flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-lg">
-        <h1 className="text-3xl font-bold text-slate-900">Login</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Use your Supabase credentials to access the admin panel.
-        </p>
-
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div>
-            <label
-              className="block text-sm font-medium text-slate-700"
-              htmlFor="email"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
-              required
-            />
-          </div>
-
-          <div>
-            <label
-              className="block text-sm font-medium text-slate-700"
-              htmlFor="password"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
-              required
-            />
-          </div>
-
-          {auth.error ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {auth.error}
-            </div>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={auth.loading}
-            className="w-full rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {auth.loading ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-sm text-slate-500">
-          Back to{" "}
-          <Link className="text-slate-900 underline" to="/">
-            home
-          </Link>
-          .
-        </p>
-      </div>
-    </section>
-  );
+    if (busy) return;
+    if (challenge && password !== confirmation) { setError("Parolele nu coincid."); return; }
+    setBusy(true); setError("");
+    try {
+      if (challenge) await completeNewPassword(challenge, password, confirmation);
+      else {
+        const next = await login(email.trim(), password);
+        if (next) { setChallenge(next); setPassword(""); }
+      }
+    } catch (failure) {
+      setError(failure instanceof AuthError ? authMessage(failure) : "Conexiunea a eșuat. Încearcă din nou.");
+      if (challenge && failure instanceof AuthError && failure.status === 401) { setChallenge(undefined); setPassword(""); }
+    } finally { setBusy(false); }
+  }
+  return <section className="admin-shell"><form className="admin-card admin-login" onSubmit={submit}>
+    <h1>{challenge ? "Alege o parolă nouă" : "Autentificare administrator"}</h1>
+    <p>{challenge ? "Înlocuiește parola temporară primită pentru cont." : "Acces pentru administratorii hărții."}</p>
+    {!challenge && <label>Email<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} disabled={busy}/></label>}
+    <label>{challenge ? "Parolă nouă" : "Parolă"}<input type="password" autoComplete={challenge ? "new-password" : "current-password"} required minLength={challenge ? 8 : undefined} value={password} onChange={e => setPassword(e.target.value)} disabled={busy}/></label>
+    {challenge && <label>Confirmă parola<input type="password" autoComplete="new-password" required value={confirmation} onChange={e => setConfirmation(e.target.value)} disabled={busy}/></label>}
+    {error && <p role="alert" className="admin-error">{error}</p>}
+    <button className="admin-primary" disabled={busy || session.status === "loading"}>{busy ? "Se verifică…" : challenge ? "Salvează parola" : "Autentificare"}</button>
+    {challenge && <button type="button" disabled={busy} onClick={() => {setChallenge(undefined); setPassword(""); setError("");}}>Reia autentificarea</button>}
+    <Link to="/">Înapoi la hartă</Link>
+  </form></section>;
 };
+function authMessage(error: AuthError) {
+  if (error.status === 401) return "Date incorecte sau sesiune expirată. Autentifică-te din nou.";
+  if (error.status === 429) return "Prea multe încercări. Încearcă din nou mai târziu.";
+  if (error.code === "PASSWORD_POLICY_ERROR") return "Parola nu respectă cerințele contului.";
+  if (error.code === "AUTH_CHALLENGE_UNSUPPORTED") return "Contul necesită o metodă de autentificare care nu este disponibilă încă.";
+  return error.message;
+}

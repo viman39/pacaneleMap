@@ -1,26 +1,18 @@
-import { Route, Routes } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { AboutCampaign } from "../pages/AboutCampaign";
 import { Login } from "../pages/Login";
 import { Homepage } from "../pages/Homepage";
-
-export default function App() {
-  return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Homepage />} />
-        <Route path="/despre-campanie" element={<AboutCampaign />} />
-        <Route path="/login" element={<Login />} />
-        {/* <Route
-          path="/admin-panel"
-          element={
-            <RequireAuth>
-              <AdminPanel />
-            </RequireAuth>
-          }
-        /> */}
-        <Route path="/:countySlug" element={<Homepage />} />
-      </Route>
-    </Routes>
-  );
-}
+import { AdminPanel } from "../pages/AdminPanel";
+import { RequireAuth } from "../components/RequireAuth";
+export const router = createBrowserRouter([{
+  element: <Layout/>,
+  children: [
+    {path: "/", element: <Homepage/>},
+    {path: "/despre-campanie", element: <AboutCampaign/>},
+    {path: "/login", element: <Navigate to="/admin/login" replace/>},
+    {path: "/admin/login", element: <Login/>},
+    {path: "/admin-panel", element: <RequireAuth><AdminPanel/></RequireAuth>},
+    {path: "/:countySlug", element: <Homepage/>},
+  ],
+}]);

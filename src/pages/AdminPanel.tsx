@@ -1,52 +1,54 @@
-import { Link } from "react-router-dom";
-
+import { useEffect, useState } from "react";
+import { Link, useBlocker } from "react-router-dom";
+import { apiSlice, useGetCountiesQuery } from "../app/apiSlice";
+import { store } from "../app/store";
+import { logout } from "../auth/session";
+import { CountyEditor } from "../components/admin/CountyEditor";
+import { UatList } from "../components/admin/UatList";
 export const AdminPanel = () => {
-  const auth = { signOut: () => {}, user: { email: "" }, jwt: undefined };
-
-  const handleSignOut = async () => {
-    await auth.signOut();
-  };
-
-  return (
-    <section className="min-h-[calc(100vh-120px)] px-6 py-12">
-      <div className="mx-auto max-w-4xl rounded-3xl border border-slate-200 bg-white p-10 shadow-lg">
-        <div className="flex flex-col gap-6">
-          <div>
-            <h1 className="text-4xl font-bold text-slate-900">Admin panel</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Protected admin area available only to authenticated users.
-            </p>
-          </div>
-
-          <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
-            <p className="text-sm text-slate-600">Signed in as</p>
-            <p className="mt-2 text-lg font-semibold text-slate-900">
-              {auth.user?.email ?? "Unknown user"}
-            </p>
-            <p className="mt-4 text-sm text-slate-500 break-words">
-              Access token:{" "}
-              <span className="font-mono text-xs text-slate-700">
-                {auth.jwt ?? "Not available"}
-              </span>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={handleSignOut}
-              className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
-              Logout
-            </button>
-            <Link
-              to="/"
-              className="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400"
-            >
-              Back to home
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  const {data: counties, isLoading, error, refetch} = useGetCountiesQuery();
+  const [countyId, setCountyId] = useState<number>();
+  const [countyDirty, setCountyDirty] = useState(false);
+  const [uatDirty, setUatDirty] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const dirty = countyDirty || uatDirty;
+  const blocker = useBlocker(dirty);
+  const county = counties?.find(c => c.id === countyId) ?? counties?.[0];
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {event.preventDefault(); event.returnValue = "";};
+    window.addEventListener("beforeunload",warn);
+    return () => window.removeEventListener("beforeunload",warn);
+  },[dirty]);
+  function selectCounty(id: number) {
+    if (id === county?.id) return;
+    if (dirty && !window.confirm("Abandonezi modificările nesalvate?")) return;
+    setCountyDirty(false); setUatDirty(false); setCountyId(id);
+  }
+  async function signOut() {
+    if (dirty && !window.confirm("Abandonezi modificările nesalvate și te deconectezi?")) return;
+    setCountyDirty(false); setUatDirty(false); setLoggingOut(true);
+    try { await logout(); }
+    catch { setLogoutError("Sesiunea locală a fost închisă, dar revocarea sesiunii nu a putut fi confirmată."); }
+    finally { store.dispatch(apiSlice.util.resetApiState()); setLoggingOut(false); }
+  }
+  return <section className="admin-shell">
+    <header className="admin-heading"><div><p className="admin-eyebrow">ADMINISTRARE HARTĂ</p><h1>Județe și localități</h1><p>Actualizează informațiile afișate pe harta publică.</p></div>
+      <div className="admin-actions"><Link to="/">Vezi harta</Link><button onClick={signOut} disabled={loggingOut}>{loggingOut ? "Se deconectează…" : "Deconectare"}</button></div>
+    </header>
+    {logoutError && <p role="alert">{logoutError}</p>}
+    {isLoading && <p role="status">Se încarcă județele…</p>}
+    {error && <p role="alert">Județele nu au putut fi încărcate. <button onClick={refetch}>Reîncearcă</button></p>}
+    {counties?.length === 0 && <p>Nu există județe disponibile pentru editare.</p>}
+    {county && <>
+      <section className="admin-card"><label>Județ<select value={county.id} onChange={e => selectCounty(Number(e.target.value))}>{counties?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></section>
+      <CountyEditor key={county.id} county={county} onDirty={setCountyDirty}/>
+      <UatList key={county.id} countyId={county.id} onDirty={setUatDirty}/>
+    </>}
+    {blocker.state === "blocked" && <div className="admin-modal"><div className="admin-card" role="alertdialog" aria-modal="true" aria-labelledby="unsaved-title">
+      <h2 id="unsaved-title">Ai modificări nesalvate</h2><p>Vrei să le abandonezi și să părăsești pagina?</p>
+      <div className="admin-actions"><button autoFocus onClick={() => blocker.reset()}>Continuă editarea</button><button onClick={() => blocker.proceed()}>Abandonează modificările</button></div>
+    </div></div>}
+  </section>;
 };

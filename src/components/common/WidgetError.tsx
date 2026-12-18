@@ -1,5 +1,5 @@
 interface WidgetError {
-  refetch: any;
+  refetch: () => void;
   error: string;
   section: string;
 }

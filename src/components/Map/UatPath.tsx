@@ -1,3 +1,4 @@
+import { statusPoints } from "../../data/slotsStatus";
 import type { UatDTO } from "../../app/types";
 import { useMapContext } from "../../context/MapContext";
 import {
@@ -15,7 +16,7 @@ export const UatPath: React.FC<UatPath> = ({ UAT }) => {
   const { setHoveredUat, hoveredUat, selectedUat, setSelectedUat } =
     useMapContext();
 
-  const score = UAT?.slotsStatus ? Math.ceil((UAT.slotsStatus / 4) * 100) : 0;
+  const score = Math.ceil((statusPoints(UAT.slotsStatus) / 4) * 100);
   const rgbUat = getMapColor(score);
   const isDensePopulated = (UAT?.population || 0) >= LIMITA_POPULATIE;
   const fillColor =
